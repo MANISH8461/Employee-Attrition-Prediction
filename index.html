@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attrition risk | Employee record scoring</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F1EFF6;--surface:#FFFFFF;--ink:#241A33;--muted:#5E5670;--line:#CFC9DD;--field:#8F86A3;--plum:#3A1F5C;--plum-d:#2B1646;--low:#2E8B6A;--mid:#E0A526;--high:#D6483A;--head:"Bricolage Grotesque",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.5 var(--body)}
+header{background:var(--plum);color:#F4EFFB;padding:clamp(22px,3.5vw,44px) clamp(16px,4vw,40px)}
+.in{max-width:1120px;margin:0 auto}
+h1{margin:0 0 .4rem;font:700 clamp(2rem,4vw,3rem)/1.05 var(--head);letter-spacing:-.01em}
+header p{margin:0;max-width:60ch;color:#CDC2E0}
+.strip{background:var(--surface);border-bottom:2px solid var(--plum);z-index:5}
+@media(min-width:900px){.strip{position:sticky;top:0}}
+.strip .in{padding:14px clamp(16px,4vw,40px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 32px;align-items:center}
+.res{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.rl{font-weight:700;color:var(--muted)}
+.score{font:700 2.6rem/1 var(--head);font-variant-numeric:tabular-nums;min-width:2.4ch}
+.pill{padding:.2rem .75rem;border-radius:99px;background:var(--line);font-weight:700;font-size:.95rem}
+.pill.hi{background:var(--high);color:#fff}.pill.lo{background:var(--low);color:#fff}
+.meter{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--low),var(--mid) 55%,var(--high))}
+.meter i{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px;left:0;opacity:0;transition:left .6s}
+.meter b{position:absolute;top:50%;left:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;border:5px solid var(--plum);opacity:0;transition:left 1s cubic-bezier(.2,.8,.2,1)}
+.sc{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:.3rem}
+#status{margin:.2rem 0 0;font-size:.95rem;color:var(--muted);min-height:1.4rem}
+#status.err{color:#B3261E;font-weight:600}
+main{max-width:1120px;margin:0 auto;padding:12px clamp(16px,4vw,40px) 56px}
+.sec{display:grid;grid-template-columns:260px minmax(0,1fr);gap:10px 40px;padding:30px 0;border-top:2px solid var(--plum)}
+.sec:first-child{border-top:0}
+h2{margin:0;font:700 1.4rem/1.15 var(--head)}
+.note{margin:.4rem 0 0;color:var(--muted);font-size:.95rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.1rem 1.5rem;align-content:start}
+.field label,.field .lab{display:flex;justify-content:space-between;gap:1rem;margin-bottom:.35rem;font-weight:600;font-size:.97rem}
+output{color:var(--plum);font-weight:700;font-variant-numeric:tabular-nums}
+select,input[type=number]{width:100%;height:46px;padding:0 .75rem;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--field);border-radius:6px}
+input[type=range]{width:100%;height:28px;accent-color:var(--plum);margin:0}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.yn{display:flex;gap:.5rem}
+.yn input{position:absolute;opacity:0;pointer-events:none}
+.yn label{flex:1;margin:0;text-align:center;padding:.6rem 0;border:1.5px solid var(--field);border-radius:6px;background:var(--surface);font-weight:400;cursor:pointer;display:block}
+.yn input:checked+label{background:var(--plum);border-color:var(--plum);color:#fff;font-weight:700}
+.yn input:focus-visible+label{outline:3px solid var(--plum);outline-offset:2px}
+.chk{display:flex;gap:.6rem;align-items:center;font-weight:600;margin-bottom:1rem}
+.chk input{width:20px;height:20px;accent-color:var(--plum)}
+button{font:700 1.1rem var(--body);min-height:54px;padding:0 2.2rem;border:0;border-radius:6px;background:var(--plum);color:#fff;cursor:pointer}
+button:hover{background:var(--plum-d)}
+button:disabled{opacity:.65;cursor:progress}
+.submit{border-top:2px solid var(--plum);padding-top:26px}
+.fine{margin:1rem 0 0;color:var(--muted);font-size:.9rem;max-width:70ch}
+@media(max-width:899px){.sec{grid-template-columns:1fr}.strip .in{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.meter i,.meter b{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Attrition risk</h1>
+  <p>Enter an employee's HR record to see how the model scores the risk of that person leaving the company.</p>
+</div></header>
+<div class="strip" id="strip"><div class="in">
+  <div class="res"><span class="rl" id="rt">Risk score</span><span class="score" id="score">&ndash;</span><span class="pill" id="band">No score yet</span></div>
+  <div>
+    <div class="meter" aria-hidden="true"><i id="thr"></i><b id="pt"></b></div>
+    <div class="sc" aria-hidden="true"><span>0 lower risk</span><span>1 higher risk</span></div>
+    <p id="status" role="status" aria-live="polite">Fill in the record, then select Get risk score.</p>
+  </div>
+</div></div>
+<main>
+  <form id="form" novalidate></form>
+  <p class="fine">The score is a model output between 0 and 1. It is not a probability. The black line on the bar marks the decision threshold. This tool must not be used to make decisions about individual employees.</p>
+</main>
+<script>
+// Opened as a local file? Call the API directly. Served by FastAPI at /ui? Use the same origin.
+const API=location.protocol==='file:'?'http://127.0.0.1:8000':'';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+const sel=(n,l,o,isNum)=>({n,l,t:'sel',o,isNum}),num=(n,l,min,max,v)=>({n,l,t:'num',min,max,v}),
+      rng=(n,l,min,max,v)=>({n,l,t:'rng',min,max,v}),yn=(n,l)=>({n,l,t:'yn'});
+const S=[
+ {h:'About the employee',note:'Gender and marital status are inputs of the model. They should not drive any decision about a person.',f:[
+  num('Age','Age',18,60,35),
+  sel('Gender','Gender',['Female','Male']),
+  sel('MaritalStatus','Marital status',['Divorced','Married','Single']),
+  sel('Education','Education level',[[1,'1 - Below college'],[2,'2 - College'],[3,'3 - Bachelor'],[4,'4 - Master'],[5,'5 - Doctor']],true),
+  sel('EducationField','Education field',['Human Resources','Life Sciences','Marketing','Medical','Other','Technical Degree']),
+  num('DistanceFromHome','Distance from home',1,29,8)]},
+ {h:'Role and pay',note:'What the employee does and how it is rewarded.',f:[
+  sel('Department','Department',['Human Resources','Research & Development','Sales']),
+  sel('JobRole','Job role',['Healthcare Representative','Human Resources','Laboratory Technician','Manager','Manufacturing Director','Research Director','Research Scientist','Sales Executive','Sales Representative']),
+  rng('JobLevel','Job level',1,5,2),
+  sel('BusinessTravel','Business travel',['Non-Travel','Travel_Rarely','Travel_Frequently']),
+  yn('OverTime','Works overtime'),
+  rng('StockOptionLevel','Stock option level',0,3,1),
+  num('PercentSalaryHike','Last salary hike (%)',11,25,14)]},
+ {h:'Work history',note:'Years of experience and time in the company.',f:[
+  num('TotalWorkingYears','Total working years',0,40,10),
+  rng('NumCompaniesWorked','Companies worked for',0,9,2),
+  num('YearsAtCompany','Years at company',0,40,5),
+  num('YearsInCurrentRole','Years in current role',0,18,3),
+  num('YearsSinceLastPromotion','Years since last promotion',0,15,1),
+  num('YearsWithCurrManager','Years with current manager',0,17,3),
+  rng('TrainingTimesLastYear','Trainings last year',0,6,3)]},
+ {h:'Survey ratings',note:'Rate each from 1 (lowest) to 4 (highest).',f:[
+  rng('EnvironmentSatisfaction','Environment satisfaction',1,4,3),
+  rng('JobSatisfaction','Job satisfaction',1,4,3),
+  rng('RelationshipSatisfaction','Relationship satisfaction',1,4,3),
+  rng('JobInvolvement','Job involvement',1,4,3),
+  rng('WorkLifeBalance','Work-life balance',1,4,3),
+  rng('PerformanceRating','Performance rating',1,4,3)]}
+];
+const form=document.getElementById('form');
+function field(f){
+  const id='f_'+f.n;
+  if(f.t==='sel')return `<div class="field"><label for="${id}">${f.l}</label><select id="${id}" name="${f.n}" required><option value="" disabled selected>Select</option>${f.o.map(o=>Array.isArray(o)?`<option value="${o[0]}">${esc(o[1])}</option>`:`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select></div>`;
+  if(f.t==='num')return `<div class="field"><label for="${id}">${f.l}</label><input type="number" id="${id}" name="${f.n}" min="${f.min}" max="${f.max}" step="1" value="${f.v}" required inputmode="numeric"></div>`;
+  if(f.t==='rng')return `<div class="field"><label for="${id}">${f.l}<output for="${id}">${f.v}</output></label><input type="range" id="${id}" name="${f.n}" min="${f.min}" max="${f.max}" step="1" value="${f.v}"></div>`;
+  return `<div class="field" role="radiogroup" aria-labelledby="${id}_l"><span class="lab" id="${id}_l">${f.l}</span><div class="yn"><input type="radio" id="${id}_1" name="${f.n}" value="Yes" required><label for="${id}_1">Yes</label><input type="radio" id="${id}_0" name="${f.n}" value="No"><label for="${id}_0">No</label></div></div>`;
+}
+form.innerHTML=S.map((s,i)=>`<div class="sec" role="group" aria-labelledby="h${i}"><div><h2 id="h${i}">${s.h}</h2><p class="note">${s.note}</p></div><div class="grid">${s.f.map(field).join('')}</div></div>`).join('')
+ +`<div class="sec" role="group" aria-labelledby="hT"><div><h2 id="hT">Decision threshold</h2><p class="note">The employee is flagged when the score reaches the threshold. A lower threshold flags more leavers and raises more false alarms.</p></div><div><label class="chk"><input type="checkbox" id="usedef" checked> Use the model's default threshold</label><div class="field"><label for="thr_in">Custom threshold<output for="thr_in">0.50</output></label><input type="range" id="thr_in" min="0.2" max="0.9" step="0.025" value="0.5" disabled></div></div></div>`
+ +'<div class="submit"><button type="submit" id="go">Get risk score</button></div>';
+const $=id=>document.getElementById(id),status=$('status');
+form.addEventListener('input',e=>{
+  if(e.target.id==='thr_in')e.target.closest('.field').querySelector('output').value=Number(e.target.value).toFixed(2);
+  else if(e.target.type==='range')e.target.closest('.field').querySelector('output').value=e.target.value;
+});
+$('usedef').addEventListener('change',e=>{$('thr_in').disabled=e.target.checked;});
+function say(m,err){status.textContent=m;status.className=err?'err':'';}
+function show(d){
+  const s=d.risk_score,hi=d.attrition_risk==='Yes';
+  $('pt').style.left=s*100+'%';$('pt').style.opacity=1;
+  $('thr').style.left=d.threshold_used*100+'%';$('thr').style.opacity=1;
+  $('score').textContent=s.toFixed(2);
+  $('band').textContent=hi?'High risk (flagged)':'Low risk (not flagged)';
+  $('band').className='pill '+(hi?'hi':'lo');
+  say('Flagged when the score reaches '+d.threshold_used+'. '+d.note);
+}
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!form.reportValidity())return;
+  const emp={};
+  S.forEach(s=>s.f.forEach(f=>{const v=form.elements[f.n].value;emp[f.n]=(f.t==='sel'&&!f.isNum)||f.t==='yn'?v:Number(v);}));
+  const url=API+'/predict'+($('usedef').checked?'':'?threshold='+$('thr_in').value);
+  const btn=$('go');btn.disabled=true;btn.textContent='Scoring...';say('Scoring the record...');
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(emp)});
+    if(!res.ok){
+      let d={};try{d=await res.json();}catch(_){}
+      const m=typeof d.detail==='string'?d.detail:(d.detail||[]).map(x=>`${x.loc.slice(-1)}: ${x.msg}`).join('; ');
+      say((res.status===422?'Some values were not accepted. Check: ':'The service reported a problem: ')+m,true);
+    }else{show(await res.json());}
+  }catch(err){
+    say('Cannot reach the scoring service. Start it with "uvicorn app:app --reload", then open http://127.0.0.1:8000/ui.',true);
+  }finally{btn.disabled=false;btn.textContent='Get risk score';}
+  if(matchMedia('(max-width:899px)').matches)$('strip').scrollIntoView({behavior:'smooth'});
+});
+</script>
+</body>
+</html>
