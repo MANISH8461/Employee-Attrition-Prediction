@@ -1,3 +1,5 @@
+**Live Demo:** [Open the app](https://employee-attrition-prediction-l6fn.onrender.com/ui)
+
 # Employee Attrition Risk
 
 Score the risk that an employee leaves the company from 26 HR record fields. A scikit-learn logistic regression pipeline is served by a FastAPI backend, with a single-page web form and risk bar on top.
